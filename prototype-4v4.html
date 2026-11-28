@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Arcade Football 4v4</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151b22;color:white;font-family:system-ui;touch-action:none}
+#hud{height:54px;display:flex;align-items:center;justify-content:center;gap:20px;background:#101722;font-weight:900}
+.blue{color:#55baff}.red{color:#ff6682}canvas{display:block;width:100vw;height:calc(100dvh - 164px);background:#227c43;touch-action:none}
+#controls{height:110px;display:flex;align-items:center;justify-content:space-around;background:#101722}
+#pad{display:grid;grid-template-columns:42px 42px 42px;gap:3px}button{border:0;border-radius:9px;background:#344b66;color:white;font-weight:800;min-height:38px;touch-action:none}#actions{display:flex;gap:8px}#actions button{height:58px;width:58px;border-radius:50%}#kick{background:#e97827}#pass{background:#267bb8}
+</style></head><body>
+<div id="hud"><span class="blue">BLUE</span><span id="score">0 : 0</span><span class="red">RED</span></div>
+<canvas id="game"></canvas>
+<div id="controls"><div id="pad"><span></span><button data-dir="up">▲</button><span></span><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><div id="actions"><button id="pass">ПАС</button><button id="kick">УДАР</button></div></div>
+<script>
+(()=>{const c=document.getElementById('game'),g=c.getContext('2d'),score=document.getElementById('score');let W=900,H=500,held={},dir={x:1,y:0},goals=[0,0],players=[],ball;
+function size(){let d=devicePixelRatio||1;c.width=c.clientWidth*d;c.height=c.clientHeight*d;g.setTransform(c.width/W,0,0,c.height/H,0,0)}function reset(){players=[{x:130,y:250,t:0},{x:235,y:130,t:0},{x:235,y:370,t:0},{x:340,y:250,t:0},{x:770,y:250,t:1},{x:665,y:130,t:1},{x:665,y:370,t:1},{x:560,y:250,t:1}];ball={x:450,y:250,vx:0,vy:0,owner:-1}}reset();size();addEventListener('resize',size);
+function draw(){g.clearRect(0,0,W,H);g.fillStyle='#19733d';g.fillRect(0,0,W,H);for(let i=0;i<15;i++){g.fillStyle=i%2?'#207e43':'#25894a';g.fillRect(i*60,0,60,H)}g.strokeStyle='#f5fff3';g.lineWidth=4;g.strokeRect(12,12,W-24,H-24);g.beginPath();g.moveTo(450,12);g.lineTo(450,488);g.arc(450,250,76,0,Math.PI*2);g.stroke();g.strokeRect(12,145,145,210);g.strokeRect(743,145,145,210);g.strokeRect(12,195,65,110);g.strokeRect(823,195,65,110);g.fillStyle='#e7f2fa';g.fillRect(0,205,12,90);g.fillRect(888,205,12,90);
+players.forEach((p,i)=>{g.fillStyle=p.t?'#f34e70':'#269de9';g.beginPath();g.ellipse(p.x,p.y+12,13,5,0,0,7);g.fill();g.fillStyle=p.t?'#9b2440':'#173d86';g.fillRect(p.x-9,p.y-2,18,15);g.fillStyle='#f1c4a4';g.beginPath();g.arc(p.x,p.y-11,8,0,7);g.fill();g.fillStyle=i%2?'#57321f':'#27202a';g.beginPath();g.arc(p.x,p.y-14,8,Math.PI,Math.PI*2);g.fill();if(i===0){g.strokeStyle='#ffe45c';g.lineWidth=3;g.beginPath();g.arc(p.x,p.y-5,19,0,7);g.stroke()}});g.fillStyle='white';g.beginPath();g.arc(ball.x,ball.y,9,0,7);g.fill();g.strokeStyle='#202020';g.lineWidth=2;g.stroke()}
+function step(){let p=players[0],dx=(held.right?1:0)-(held.left?1:0),dy=(held.down?1:0)-(held.up?1:0),n=Math.hypot(dx,dy);if(n){dx/=n;dy/=n;dir={x:dx,y:dy};p.x+=dx*3;p.y+=dy*3}p.x=Math.max(28,Math.min(872,p.x));p.y=Math.max(28,Math.min(472,p.y));if(ball.owner===0){ball.x=p.x+dir.x*19;ball.y=p.y+dir.y*19}else if(ball.owner<0&&Math.hypot(p.x-ball.x,p.y-ball.y)<25)ball.owner=0;
+players.slice(1).forEach((q,j)=>{let target=ball.owner<0?ball:players[ball.owner];let tx=target.x,ty=target.y;if(ball.owner===j+1){tx=q.t?120:780;ty=250}let d=Math.hypot(tx-q.x,ty-q.y);if(d>4){q.x+=(tx-q.x)/d*1.25;q.y+=(ty-q.y)/d*1.25}if(ball.owner<0&&Math.hypot(q.x-ball.x,q.y-ball.y)<22)ball.owner=j+1;if(ball.owner>=0&&ball.owner!==j+1&&Math.hypot(q.x-players[ball.owner].x,q.y-players[ball.owner].y)<20&&Math.random()<.02)ball.owner=j+1});
+if(ball.owner<0){ball.x+=ball.vx;ball.y+=ball.vy;ball.vx*=.985;ball.vy*=.985;if(ball.y<20||ball.y>480)ball.vy*=-.8;if(ball.x<10){if(ball.y>205&&ball.y<295){goals[1]++;reset()}else{ball.x=15;ball.vx*=-.8}}if(ball.x>890){if(ball.y>205&&ball.y<295){goals[0]++;reset()}else{ball.x=885;ball.vx*=-.8}}}score.textContent=goals[0]+' : '+goals[1];draw();requestAnimationFrame(step)}
+document.querySelectorAll('[data-dir]').forEach(b=>{let k=b.dataset.dir;b.onpointerdown=e=>{e.preventDefault();held[k]=true};b.onpointerup=b.onpointercancel=()=>held[k]=false});
+function kick(power,pass){let p=players[0];if(ball.owner!==0&&Math.hypot(p.x-ball.x,p.y-ball.y)>34)return;let a=Math.atan2(dir.y,dir.x);if(pass){let mate=players[1],ang=Math.atan2(mate.y-p.y,mate.x-p.x);a=ang}ball.owner=-1;ball.x=p.x+dir.x*20;ball.y=p.y+dir.y*20;ball.vx=Math.cos(a)*power;ball.vy=Math.sin(a)*power}
+document.getElementById('kick').onclick=()=>kick(9,false);document.getElementById('pass').onclick=()=>kick(6,true);requestAnimationFrame(step);
+})();
+</script></body></html>
